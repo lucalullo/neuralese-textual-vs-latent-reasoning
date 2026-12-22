@@ -40,23 +40,23 @@ The objective is to explore the potential and limitations of continuous latent r
 ## Architecture
 
 ```text
-                    Input question
-                          |
-                    Shared GRU model
-                          |
-             +------------+------------+
-             |                         |
-      Textual reasoning         Latent reasoning
-             |                         |
-       Token selection           Hidden state
-             |                         |
-       Token embedding           Direct feedback
-             |                         |
-          5 steps                   5 steps
-             |                         |
-             +------------+------------+
-                          |
-                   Final text answer
+                   Input question
+                         |
+                   Shared GRU model
+                         |
+            +------------+------------+
+            |                         |
+     Textual reasoning         Latent reasoning
+            |                         |
+      Token selection           Hidden state
+            |                         |
+      Token embedding           Direct feedback
+            |                         |
+         5 steps                   5 steps
+            |                         |
+            +------------+------------+
+                         |
+                  Final text answer
 ```
 
 Both reasoning modes perform five recurrent steps. The difference is how information is passed between those steps.
@@ -87,6 +87,8 @@ Both reasoning modes are evaluated on the same 200 questions.
 | Missing information | 50 | 100% | 100% |
 | **Overall accuracy** | **200** | **82%** | **86%** |
 
+![Textual vs. latent reasoning accuracy across reasoning tasks](reasoning-results.png)
+
 ### Computational efficiency
 
 | Measurement | Textual | Neuralese |
@@ -112,6 +114,7 @@ These preliminary results suggest that latent reasoning can achieve comparable a
 neuralese/
 ├── README.md
 ├── neuralese-textual-vs-latent-reasoning.ipynb
+├── reasoning-results.png
 ├── .gitignore
 └── LICENSE
 ```
