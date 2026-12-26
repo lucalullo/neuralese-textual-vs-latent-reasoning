@@ -1,169 +1,112 @@
-# Neuralese | One Model, Two Ways of Reasoning
+# Neuralese: Textual vs. Latent Reasoning
 
-**An experimental comparison of textual and latent reasoning using the same language model, trained from scratch with TensorFlow and Keras.**
+An exploratory experiment comparing intermediate textual reasoning and direct hidden-state feedback using the same small GRU language model, measuring accuracy, unsupported answers and inference latency.
 
-Can latent reasoning match textual reasoning without generating intermediate text tokens? This project explores whether a language model can reason directly through its internal representations, comparing accuracy, resistance to unsupported answers and inference latency.
+![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white) ![Jupyter](https://img.shields.io/badge/Jupyter-Notebook-F37626?logo=jupyter&logoColor=white) ![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg) [![Kaggle](https://img.shields.io/badge/Kaggle-Notebook-20BEFF?logo=kaggle&logoColor=white)](https://www.kaggle.com/code/lucalullo/neuralese-textual-vs-latent-reasoning)
 
-![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white) ![Jupyter](https://img.shields.io/badge/Jupyter-Notebook-F37626?logo=jupyter&logoColor=white) ![TensorFlow](https://img.shields.io/badge/TensorFlow-FF6F00?logo=tensorflow&logoColor=white) ![Keras](https://img.shields.io/badge/Keras-D00000?logo=keras&logoColor=white) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) [![Kaggle Notebook](https://img.shields.io/badge/Kaggle-Notebook-20BEFF?logo=kaggle&logoColor=white)](https://www.kaggle.com/code/lucalullo/neuralese-textual-vs-latent-reasoning)
+[Kaggle notebook](https://www.kaggle.com/code/lucalullo/neuralese-textual-vs-latent-reasoning) · [GitHub repository](https://github.com/lucalullo/neuralese-textual-vs-latent-reasoning)
 
-[Kaggle notebook](https://www.kaggle.com/code/lucalullo/neuralese-textual-vs-latent-reasoning) · [GitHub repository](https://github.com/lucalullo/neuralese)
+[![Two reasoning paths through one GRU: textual token feedback and latent hidden-state feedback. The reported benchmark shows 82% versus 86% accuracy and 7.050 versus 3.498 ms median latency.](project-infographic.png)](project-infographic.png)
 
-## At a glance
+[View full-size infographic](project-infographic.png)
 
-| | |
-|---|---|
-| **Research focus** | Textual vs. latent reasoning |
-| **Architecture** | Recurrent language model (GRU) |
-| **Trainable parameters** | 21,995,237 |
-| **Vocabulary** | 12,005 tokens |
-| **Training datasets** | WikiText-103, Databricks Dolly 15K, synthetic reasoning exercises |
-| **Reasoning steps** | 5 per mode |
-| **Benchmark** | 200 synthetic questions across four categories |
-| **Textual accuracy** | 82% |
-| **Latent accuracy** | 86% |
-| **Median inference latency** | 7.050 ms vs. 3.498 ms |
-| **Core libraries** | TensorFlow, Keras, NumPy, pandas |
+## Overview
 
-## Project overview
+The original experiment reports a 21,995,237-parameter recurrent model with 12,005 vocabulary tokens. The model learns two modes: the textual path selects and re-embeds an intermediate token; the latent path passes the hidden state directly. Both paths use the same trained weights, five recurrent steps and a final textual answer. The local repository contains documentation, not the original notebook.
 
-This project investigates whether intermediate reasoning requires human-readable language.
+## Methodology
 
-A small language model is trained from scratch and learns two reasoning modes:
-
-- **Textual reasoning:** generates five intermediate text tokens, feeding each selected token back into the network.
-- **Latent reasoning (Neuralese):** reuses its internal hidden state directly for five steps, without generating intermediate text tokens.
-
-Both modes use the same trained model and weights, followed by a final textual answer.
-
-The objective is to explore the potential and limitations of continuous latent reasoning through a simple, reproducible and educational experiment.
-
-## Architecture
+- Train the language model on WikiText-103 for 4 epochs, then instruction-tune on Databricks Dolly 15K for 8 epochs, as documented in the original experiment.
+- Train both reasoning modes on 11,800 synthetic exercises for 40 epochs; the latent path learns through final-answer supervision and backpropagation.
+- Evaluate both paths on the same 200 synthetic questions, 50 per category.
+- Record accuracy and inference latency, and inspect responses to questions with missing information.
 
 ```text
-                   Input question
-                         |
-                   Shared GRU model
-                         |
-            +------------+------------+
-            |                         |
-     Textual reasoning         Latent reasoning
-            |                         |
-      Token selection           Hidden state
-            |                         |
-      Token embedding           Direct feedback
-            |                         |
-         5 steps                   5 steps
-            |                         |
-            +------------+------------+
-                         |
-                  Final text answer
+Input question → shared GRU weights
+    ├─ Textual: select token → embed → recurrent step (×5)
+    └─ Latent: hidden state → direct recurrent feedback (×5)
+Both paths → final textual answer
 ```
 
-Both reasoning modes perform five recurrent steps. The difference is how information is passed between those steps.
+## Observed results
 
-## Training
+The original project documentation reports one final training configuration and the benchmark results below. They are reported observations; no local notebook export is available for independent reproduction.
 
-The model is trained in three stages:
+| Category (50 questions each) | Textual | Latent |
+| --- | ---: | ---: |
+| Mathematics | 52% | 72% |
+| Logic | 100% | 100% |
+| Reading comprehension | 76% | 72% |
+| Missing information | 100% | 100% |
+| **Overall (200 questions)** | **82%** | **86%** |
 
-| Stage | Dataset | Epochs | Objective |
-|---|---|---:|---|
-| Language modeling | WikiText-103 | 4 | Next-token prediction |
-| Instruction tuning | Databricks Dolly 15K | 8 | Instruction following |
-| Reasoning training | 11,800 synthetic exercises | 40 | Learning both reasoning modes |
-
-The latent reasoning mode is explicitly trained through final-answer supervision and backpropagation, rather than imposed on an existing model at inference time.
-
-The recorded training run took approximately 5 hours on a Kaggle Tesla T4 GPU.
-
-## Benchmark and results
-
-Both reasoning modes are evaluated on the same 200 questions.
-
-| Category | Questions | Textual | Neuralese |
-|---|---:|---:|---:|
-| Mathematics | 50 | 52% | 72% |
-| Logic | 50 | 100% | 100% |
-| Reading comprehension | 50 | 76% | 72% |
-| Missing information | 50 | 100% | 100% |
-| **Overall accuracy** | **200** | **82%** | **86%** |
-
-![Textual vs. latent reasoning accuracy across reasoning tasks](reasoning-results.png)
-
-### Computational efficiency
-
-| Measurement | Textual | Neuralese |
-|---|---:|---:|
-| Intermediate reasoning steps | 5 | 5 |
+| Runtime measurement | Textual | Latent |
+| --- | ---: | ---: |
+| Intermediate recurrent steps | 5 | 5 |
 | Intermediate text tokens | 5 | 0 |
 | Mean inference latency | 7.384 ms | 3.567 ms |
 | Median inference latency | 7.050 ms | 3.498 ms |
 
-In the recorded run, latent reasoning achieved:
+The reported difference is +4 percentage points overall and approximately 50.4% lower median latency in the latent path. Mathematics improves while reading comprehension declines; logic and missing-information accuracy are unchanged. The two paths answer all 50 missing-information questions correctly in this narrow benchmark. These results do not establish generally superior reasoning or reduced hallucination in other tasks.
 
-- 4 percentage points higher overall accuracy;
-- approximately 50% lower median inference latency;
-- no intermediate text token generation.
+## Getting started
 
-Both modes correctly identified all 50 questions with missing information, producing no unsupported answers in that category.
+### Requirements
 
-These preliminary results suggest that latent reasoning can achieve comparable accuracy without generating intermediate text tokens. They do not establish general reasoning superiority or a reduction in hallucinations.
+TensorFlow, Keras, NumPy, pandas and Jupyter. Consult the hosted notebook for the original execution environment and additional requirements.
+
+For local study, install the main dependencies in a suitable Python environment:
+
+```bash
+python -m pip install jupyter tensorflow numpy pandas
+```
+
+### Data and execution
+
+Open the hosted [Kaggle notebook](https://www.kaggle.com/code/lucalullo/neuralese-textual-vs-latent-reasoning), attach its specified datasets and follow the notebook's setup instructions. The experiment uses [WikiText-103](https://huggingface.co/datasets/Salesforce/wikitext), [Databricks Dolly 15K](https://huggingface.co/datasets/databricks/databricks-dolly-15k) and notebook-generated synthetic exercises. The reported run took about five hours on a Kaggle Tesla T4 GPU; runtime depends on the environment.
+
+There is no local notebook, model checkpoint or dataset included in this repository. Use the hosted notebook as the execution reference.
 
 ## Repository structure
 
 ```text
-neuralese/
+neuralese-textual-vs-latent-reasoning/
 ├── README.md
-├── neuralese-textual-vs-latent-reasoning.ipynb
-├── reasoning-results.png
+├── project-infographic.png
 ├── .gitignore
 └── LICENSE
 ```
 
-## Getting started
+## Documentation
 
-The reference execution environment is **Kaggle**.
-
-1. Open the [Kaggle notebook](https://www.kaggle.com/code/lucalullo/neuralese-textual-vs-latent-reasoning).
-2. Add the WikiText-103 and Databricks Dolly 15K datasets.
-3. Enable GPU acceleration.
-4. Run all notebook cells.
-
-For local execution, install the principal dependencies:
-
-```bash
-python -m pip install tensorflow numpy pandas jupyter
-```
-
-Download the datasets and update the input paths in the notebook.
-
-## Datasets
-
-- [WikiText-103](https://huggingface.co/datasets/Salesforce/wikitext)
-- [Databricks Dolly 15K](https://huggingface.co/datasets/databricks/databricks-dolly-15k)
-- Synthetic reasoning exercises generated within the notebook.
+- [Project infographic](project-infographic.png) - visual overview, results and interpretation.
+- [Hosted Kaggle notebook](https://www.kaggle.com/code/lucalullo/neuralese-textual-vs-latent-reasoning) - reference implementation. Results in the README and infographic are based on the original project documentation and benchmark, not an independent rerun.
 
 ## Limitations
 
-- The experiment uses a small GRU architecture rather than a modern transformer-based LLM.
-- Benchmark questions are synthetic and follow templates shared with the training exercises.
-- The evaluation set was reused across different training configurations.
-- The reported results come from a single run at the final training configuration.
-- Resistance to unsupported answers is evaluated only within a narrow synthetic task.
-- Inference latency depends on the hardware and implementation.
-- Computational cost, energy consumption and generalization to real-world tasks are not established.
+- One small GRU model, one reported final run and a narrow synthetic benchmark do not establish generalization to modern LLMs.
+- Evaluation questions share templates with the synthetic training exercises, and the evaluation set was reused during earlier configurations.
+- The observed accuracy difference is descriptive; no paired significance analysis or independent held-out benchmark is supplied.
+- Perfect missing-information performance in 50 synthetic questions does not establish general hallucination resistance.
+- Latency is implementation- and hardware-dependent; energy use and total computational cost were not measured here.
+- This repository contains documentation only; the reported results have not been independently reproduced.
 
-Further experiments are needed to assess reliability, generalization and computational efficiency.
+## Project status
 
-## Related work
+Documentation-only repository. The original executable implementation remains on Kaggle. The results presented here describe the reported experiment, not a new run.
 
-This project complements my work on language models, AI agents, neural networks and machine learning from scratch.
+## Related projects
 
-**[GitHub profile](https://github.com/lucalullo) · [Kaggle profile](https://www.kaggle.com/lucalullo)**
+- [Building LLM](https://github.com/lucalullo/building-llm)
+- [Building LLM Technologies](https://github.com/lucalullo/building-llm-technologies)
+- [Building Neural Networks](https://github.com/lucalullo/building-neural-networks)
 
 ## License
 
-The project code is distributed under the [MIT License](LICENSE). External datasets remain subject to their respective licenses.
+The GitHub repository documentation is licensed under the [MIT License](LICENSE). The [hosted Kaggle notebook](https://www.kaggle.com/code/lucalullo/neuralese-textual-vs-latent-reasoning) lists a separate Apache License 2.0. Third-party datasets and dependencies are subject to their respective terms.
 
 ## Author
 
 Created by [Luca Lullo](https://github.com/lucalullo).
+
+[Portfolio](https://www.lucalullo.dev/) · [Kaggle](https://www.kaggle.com/lucalullo) · [GitHub](https://github.com/lucalullo)
